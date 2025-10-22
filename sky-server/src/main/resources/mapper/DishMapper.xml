@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.sky.mapper.DishMapper">
+    <!--更新菜品状态-->
+    <update id="updateDishStatus">
+        update dish set status = #{status}, update_time = #{updateTime}, update_user = #{updateUser} where id = #{id}
+    </update>
+    <!--修改菜品信息-->
+    <update id="updateDish">
+        update dish 
+        <set>
+            <if test="name != null and name != ''" >name = #{name},</if>
+            <if test="categoryId != null"> category_id = #{categoryId},</if>
+            <if test="price != null"> price = #{price},</if>
+            <if test="image != null and image != ''"> image = #{image},</if>
+            <if test="description != null and description != ''">description = #{description},</if>
+            <if test="status != null">status = #{status},</if>
+            <if test="updateTime != null">update_time = #{updateTime},</if>
+            <if test="updateUser != null">update_user = #{updateUser}</if>
+        </set>
+        where id = #{id}
+    </update>
+    <!--根据id删除菜品-->
+    <delete id="deleteDish">
+        delete from dish where id in
+        <foreach collection="ids" item="id" separator="," open="(" close=")">
+            #{id}
+        </foreach>
+    </delete>
+    <!--菜品分页查询-->
+    <select id="getDishPageQuery" resultType="com.sky.vo.DishVO">
+        select t1.*, t2.name categoryName from dish t1, category t2 where t1.category_id = t2.id
+        <if test="name != null and name != ''">
+            and t1.name like concat('%', #{name}, '%')
+        </if>
+        <if test="status != null">
+            and t1.status = #{status}
+        </if>
+        <if test="categoryId != null">
+            and t1.category_id = #{categoryId}
+        </if>
+        order by t1.create_time desc
+    </select>
+    <!--根据id查询菜品状态-->
+    <select id="getDishStatusById" resultType="java.lang.Integer">
+        select status from dish where id = #{id}
+    </select>
+    <!--根据id查询菜品-->
+    <select id="getDishById" resultType="com.sky.vo.DishVO">
+        select * from dish where id = #{id}
+    </select>
+    <!--根据分类id查询菜品-->
+    <select id="getDishByCategoryId" resultType="com.sky.entity.Dish">
+        select * from dish where category_id = #{categoryId}
+    </select>
+<!--    根据状态统计菜品-->
+    <select id="countByStatus" resultType="java.lang.Integer">
+        select count(*) from dish where status = #{status}
+    </select>
+</mapper>

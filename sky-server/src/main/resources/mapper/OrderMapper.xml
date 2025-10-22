@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.sky.mapper.OrderMapper">
+
+    <insert id="insert" parameterType="Orders" useGeneratedKeys="true" keyProperty="id">
+        insert into orders
+        (number, status, user_id, address_book_id, order_time, checkout_time, pay_method, pay_status, amount, remark,
+         phone, address, user_name, consignee, estimated_delivery_time, delivery_status, pack_amount, tableware_number,
+         tableware_status)
+        values (#{number}, #{status}, #{userId}, #{addressBookId}, #{orderTime}, #{checkoutTime}, #{payMethod},
+                #{payStatus}, #{amount}, #{remark}, #{phone}, #{address}, #{userName}, #{consignee},
+                #{estimatedDeliveryTime}, #{deliveryStatus}, #{packAmount}, #{tablewareNumber}, #{tablewareStatus})
+    </insert>
+<!--根据订单id修改订单数据-->
+    <update id="update" parameterType="com.sky.entity.Orders">
+        update orders
+        <set>
+            <if test="cancelReason != null and cancelReason!='' ">
+                cancel_reason=#{cancelReason},
+            </if>
+            <if test="rejectionReason != null and rejectionReason!='' ">
+                rejection_reason=#{rejectionReason},
+            </if>
+            <if test="cancelTime != null">
+                cancel_time=#{cancelTime},
+            </if>
+            <if test="payStatus != null">
+                pay_status=#{payStatus},
+            </if>
+            <if test="payMethod != null">
+                pay_method=#{payMethod},
+            </if>
+            <if test="checkoutTime != null">
+                checkout_time=#{checkoutTime},
+            </if>
+            <if test="status != null">
+                status = #{status},
+            </if>
+            <if test="deliveryTime != null">
+                delivery_time = #{deliveryTime}
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+    <!--    分页查询订单-->
+    <select id="getOrdersPageQuery" resultType="com.sky.vo.OrderVO">
+        select * from orders
+        <where>
+            <if test="userId != null">and user_id = #{userId}</if>
+            <if test="status!=null">and status = #{status}</if>
+        </where>
+    </select>
+<!--    根据订单id查询订单信息-->
+    <select id="getByOrderId" resultType="com.sky.vo.OrderVO">
+        select * from orders where id = #{id}
+    </select>
+<!--    各个状态的订单数量统计-->
+    <select id="getNumberOfOrdersStatus" resultType="java.lang.Integer">
+        select count(*) from orders where status = #{status}
+    </select>
+<!--    根据状态和时间来查询超时订单-->
+    <select id="selectStatusAndOrderTime" resultType="com.sky.entity.Orders">
+        select * from orders where status = #{status} and order_time &lt; #{time}
+    </select>
+<!--    根据状态起始时间结束时间统计营业额-->
+    <select id="sumByMap" resultType="java.lang.Double">
+        select sum(amount) from orders where status = #{status} and order_time between #{beginTime} and #{endTime}
+    </select>
+<!--    统计订单数量-->
+    <select id="countByMap" resultType="java.lang.Integer">
+        select count(*) from orders
+        <where>
+            <if test="beginTime != null">order_time &gt;= #{beginTime}</if>
+            <if test="endTime != null">and order_time &lt;= #{endTime}</if>
+            <if test="status != null">and status = #{status}</if>
+        </where>
+    </select>
+    <select id="getOrderIdsByMap" resultType="java.lang.Integer">
+        select id from orders
+        <where>
+        <if test="beginTime != null">order_time &gt;= #{beginTime}</if>
+        <if test="endTime != null">and order_time &lt;= #{endTime}</if>
+        <if test="status != null">and status = #{status}</if>
+        </where>
+    </select>
+<!--    查询销量排名top10-->
+    <select id="sumTop10ByMap" resultType="com.sky.dto.GoodsSalesDTO">
+        select od.name, sum(od.number) number from orders o, order_detail od where o.id = od.order_id
+                                                   and o.status = #{status}
+                                                   and o.order_time &gt;= #{beginTime}
+                                                   and o.order_time &lt;= #{endTime}
+        group by od.name
+        order by number desc
+        limit 0, 10
+    </select>
+
+</mapper>
